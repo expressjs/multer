@@ -101,6 +101,20 @@ describe('Field name array index limit', function () {
     })
   })
 
+  it('should allow bracketed digits that are part of an object key', function (done) {
+    var parser = multer({ limits: { fieldArrayIndexLimit: 5 } }).none()
+    var form = new FormData()
+
+    // append-field reads this as the object key `[99999`, not an array index.
+    form.append('a[[99999]', 'value')
+
+    util.submitForm(parser, form, function (err, req) {
+      assert.ifError(err)
+      assert.strictEqual(req.body.a['[99999'], 'value')
+      done()
+    })
+  })
+
   it('should allow a nested array index within the limit', function (done) {
     var parser = multer({ limits: { fieldArrayIndexLimit: 100 } }).none()
     var form = new FormData()
