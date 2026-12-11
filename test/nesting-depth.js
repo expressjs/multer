@@ -72,4 +72,36 @@ describe('Field name nesting depth', function () {
       done()
     })
   })
+
+  it('should allow bracketed names stored as a literal key', function (done) {
+    var parser = multer({ limits: { fieldNestingDepth: 1 } }).none()
+    var form = new FormData()
+
+    // Trailing text and unbalanced brackets make append-field store these
+    // names as literal keys, so they nest nothing and the limit must not fire.
+    form.append('a[b][c]suffix', 'one')
+    form.append('a[[[[', 'two')
+    form.append('[a][b]', 'three')
+
+    util.submitForm(parser, form, function (err, req) {
+      assert.ifError(err)
+      assert.strictEqual(req.body['a[b][c]suffix'], 'one')
+      assert.strictEqual(req.body['a[[[['], 'two')
+      assert.strictEqual(req.body['[a][b]'], 'three')
+      done()
+    })
+  })
+
+  it('should count a bracket inside a key as part of that key', function (done) {
+    var parser = multer({ limits: { fieldNestingDepth: 1 } }).none()
+    var form = new FormData()
+
+    form.append('a[[b]', 'value')
+
+    util.submitForm(parser, form, function (err, req) {
+      assert.ifError(err)
+      assert.strictEqual(req.body.a['[b'], 'value')
+      done()
+    })
+  })
 })
