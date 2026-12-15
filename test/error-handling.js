@@ -346,7 +346,7 @@ describe('Error Handling', function () {
     })
   })
 
-  it('should report errors from storage engines', function (done) {
+  function checkStorageError (makeParser, getFile, done) {
     var storage = multer.memoryStorage()
 
     storage._removeFile = function _removeFile (req, file, cb) {
@@ -356,8 +356,7 @@ describe('Error Handling', function () {
     }
 
     var form = new FormData()
-    var upload = multer({ storage: storage })
-    var parser = upload.single('tiny0')
+    var parser = makeParser(multer({ storage: storage }))
 
     form.append('tiny0', util.file('tiny0.dat'))
     form.append('small0', util.file('small0.dat'))
@@ -369,39 +368,22 @@ describe('Error Handling', function () {
       assert.strictEqual(err.storageErrors.length, 1)
       assert.strictEqual(err.storageErrors[0].code, 'TEST')
       assert.strictEqual(err.storageErrors[0].field, 'tiny0')
-      assert.strictEqual(err.storageErrors[0].file, req.file)
+      assert.strictEqual(err.storageErrors[0].file, getFile(req))
 
       done()
     })
+  }
+
+  it('should report errors from storage engines', function (done) {
+    checkStorageError(upload => upload.single('tiny0'), req => req.file, done)
   })
 
-  it('should point storage errors at the file in req.files', function (done) {
-    var storage = multer.memoryStorage()
+  it('should point storage errors at the file in req.files for array()', function (done) {
+    checkStorageError(upload => upload.array('tiny0', 1), req => req.files[0], done)
+  })
 
-    storage._removeFile = function _removeFile (req, file, cb) {
-      var err = new Error('Test error')
-      err.code = 'TEST'
-      cb(err)
-    }
-
-    var form = new FormData()
-    var parser = multer({ storage: storage }).fields([
-      { name: 'tiny0', maxCount: 1 }
-    ])
-
-    form.append('tiny0', util.file('tiny0.dat'))
-    form.append('small0', util.file('small0.dat'))
-
-    util.submitForm(parser, form, function (err, req) {
-      assert.strictEqual(err.code, 'LIMIT_UNEXPECTED_FILE')
-      assert.strictEqual(err.field, 'small0')
-
-      assert.strictEqual(err.storageErrors.length, 1)
-      assert.strictEqual(err.storageErrors[0].field, 'tiny0')
-      assert.strictEqual(err.storageErrors[0].file, req.files.tiny0[0])
-
-      done()
-    })
+  it('should point storage errors at the file in req.files for fields()', function (done) {
+    checkStorageError(upload => upload.fields([{ name: 'tiny0', maxCount: 1 }]), req => req.files.tiny0[0], done)
   })
 
   it('should report errors from busboy constructor', function (done) {
