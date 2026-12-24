@@ -385,6 +385,13 @@ a specific field, its name in `field`. Errors about a specific file
 (`LIMIT_FILE_SIZE`, `LIMIT_UNEXPECTED_FILE`) also expose the client-supplied file
 name in `filename`; treat it as untrusted input, like `file.originalname`.
 
+When Multer rejects a file with `LIMIT_UNEXPECTED_FILE`, `err.reason` identifies
+why it was rejected.
+
+- `UNEXPECTED_FIELD` means the middleware does not accept uploads for that field.
+- `MAX_COUNT_EXCEEDED` means the field has no remaining upload slots. This
+  includes a second file sent to `.single()`.
+
 ```javascript
 const multer = require('multer')
 const upload = multer().single('avatar')

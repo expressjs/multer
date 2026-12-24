@@ -119,8 +119,12 @@ Multer.prototype._makeMiddleware = function (fields, fileStrategy) {
     })
 
     function wrappedFileFilter (req, file, cb) {
-      if ((filesLeft[file.fieldname] || 0) <= 0) {
-        return cb(new MulterError('LIMIT_UNEXPECTED_FILE', file.fieldname, file.originalname))
+      var remaining = filesLeft[file.fieldname]
+
+      if ((remaining || 0) <= 0) {
+        var err = new MulterError('LIMIT_UNEXPECTED_FILE', file.fieldname, file.originalname)
+        err.reason = remaining === undefined ? 'UNEXPECTED_FIELD' : 'MAX_COUNT_EXCEEDED'
+        return cb(err)
       }
 
       // Reserve the slot synchronously before yielding to the async fileFilter,
