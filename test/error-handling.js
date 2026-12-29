@@ -647,6 +647,41 @@ describe('Error Handling', function () {
     })
   })
 
+  it('should throw TypeError when maxCount is not a non-negative integer', function () {
+    // the maxCount countdown is compared against zero, so 1.5 would
+    // silently accept two files and NaN would reject every file
+    assert.throws(function () {
+      multer().array('file', 1.5)
+    }, {
+      name: 'TypeError',
+      message: 'Expected maxCount to be a non-negative integer or Infinity'
+    })
+
+    assert.throws(function () {
+      multer().fields([{ name: 'file', maxCount: -1 }])
+    }, /Expected maxCount/)
+
+    assert.throws(function () {
+      multer().fields([{ name: 'file', maxCount: NaN }])
+    }, /Expected maxCount/)
+
+    assert.throws(function () {
+      multer().array('file', '2')
+    }, /Expected maxCount/)
+  })
+
+  it('should accept integer, Infinity and unset maxCount', function () {
+    assert.doesNotThrow(function () {
+      multer().array('file', 2)
+      multer().array('file', 0)
+      multer().array('file', Infinity)
+      multer().array('file')
+      multer().fields([{ name: 'file', maxCount: 1 }, { name: 'other' }])
+      multer().single('file')
+      multer().none()
+    })
+  })
+
   it('should throw TypeError if options is not an object', function () {
     assert.throws(() => {
       multer(null)
