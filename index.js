@@ -106,6 +106,17 @@ function Multer (options) {
 }
 
 Multer.prototype._makeMiddleware = function (fields, fileStrategy) {
+  // maxCount is a countdown compared against zero, so a non-integer value
+  // silently rounds up (1.5 accepts two files) and NaN or a string rejects
+  // every file. Reject such values up front, like validateLimits does.
+  fields.forEach(function (field) {
+    var maxCount = field.maxCount
+    if (maxCount == null || maxCount === Infinity) return
+    if (Number.isInteger(maxCount) && maxCount >= 0) return
+
+    throw new TypeError('Expected maxCount to be a non-negative integer or Infinity')
+  })
+
   function setup () {
     var fileFilter = this.fileFilter
     var filesLeft = Object.create(null)
