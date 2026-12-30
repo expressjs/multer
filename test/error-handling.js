@@ -420,6 +420,102 @@ describe('Error Handling', function () {
     })
   })
 
+  describe('invalid multipart requests', function () {
+    var fileHeaders = [
+      '--AaB03x',
+      'Content-Disposition: form-data; name="tiny0"; filename="test.txt"',
+      'Content-Type: text/plain'
+    ]
+    var withBoundary = 'multipart/form-data; boundary=AaB03x'
+
+    var cases = [
+      {
+        name: 'a missing boundary',
+        contentType: 'multipart/form-data',
+        body: 'test',
+        message: 'Multipart: Boundary not found'
+      },
+      {
+        name: 'an unsupported multipart type',
+        contentType: 'multipart/mixed; boundary=AaB03x',
+        body: 'test',
+        message: 'Unsupported content type: multipart/mixed; boundary=AaB03x'
+      },
+      {
+        name: 'a body cut off inside a file',
+        contentType: withBoundary,
+        body: fileHeaders.concat('', 'no end boundary').join('\r\n'),
+        message: 'Unexpected end of form'
+      },
+      {
+        name: 'a body cut off inside a field',
+        contentType: withBoundary,
+        body: '--AaB03x\r\nContent-Disposition: form-data; name="a"\r\n\r\nno end',
+        message: 'Unexpected end of form'
+      },
+      {
+        name: 'a malformed part header',
+        contentType: withBoundary,
+        body: fileHeaders.concat('', '--AaB03x--', '').join('\r\n'),
+        message: 'Malformed part header'
+      }
+    ]
+
+    cases.forEach(function (testCase) {
+      it('should report ' + testCase.name + ' as a MulterError', function (done) {
+        var req = new stream.PassThrough()
+        var upload = multer({ storage: multer.memoryStorage() }).single('tiny0')
+
+        req.headers = {
+          'content-type': testCase.contentType,
+          'content-length': testCase.body.length
+        }
+
+        req.end(testCase.body)
+
+        upload(req, null, function (err) {
+          assert.ok(err instanceof multer.MulterError)
+          assert.strictEqual(err.code, 'INVALID_MULTIPART')
+          assert.strictEqual(err.message, testCase.message)
+          done()
+        })
+      })
+    })
+
+    it('should report a body cut off while writing to disk as a MulterError', function (done) {
+      var req = new stream.PassThrough()
+      var upload = multer({ dest: os.tmpdir() }).single('tiny0')
+      var body = fileHeaders.concat('', 'no end boundary').join('\r\n')
+
+      req.headers = { 'content-type': withBoundary, 'content-length': body.length }
+      req.end(body)
+
+      upload(req, null, function (err) {
+        assert.ok(err instanceof multer.MulterError)
+        assert.strictEqual(err.code, 'INVALID_MULTIPART')
+        assert.deepStrictEqual(err.storageErrors, [])
+        done()
+      })
+    })
+
+    it('should not report other busboy errors as an invalid request', function (done) {
+      var req = new stream.PassThrough()
+      var original = new Error('Custom source failed')
+      var upload = multer({
+        storage: multer.memoryStorage(),
+        streamHandler: function (req, busboy) { busboy.destroy(original) }
+      }).single('tiny0')
+
+      req.headers = { 'content-type': withBoundary, 'content-length': 4 }
+      req.end('test')
+
+      upload(req, null, function (err) {
+        assert.strictEqual(err, original)
+        done()
+      })
+    })
+  })
+
   it('should gracefully handle more than one error at a time', function (done) {
     var form = new FormData()
     var storage = multer.diskStorage({ destination: os.tmpdir() })
