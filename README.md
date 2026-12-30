@@ -385,6 +385,11 @@ a specific field, its name in `field`. Errors about a specific file
 (`LIMIT_FILE_SIZE`, `LIMIT_UNEXPECTED_FILE`) also expose the client-supplied file
 name in `filename`; treat it as untrusted input, like `file.originalname`.
 
+A request that is not valid multipart data, such as one with no boundary or one
+that is cut off, is reported with the code `INVALID_MULTIPART`. The error message
+says what is wrong. The client caused this error, so you may want to answer with a
+`400` status.
+
 ```javascript
 const multer = require('multer')
 const upload = multer().single('avatar')
