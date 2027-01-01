@@ -22,6 +22,7 @@ describe('Expected files', function () {
 
     util.submitForm(parser, form, function (err, req) {
       assert.strictEqual(err.code, 'LIMIT_UNEXPECTED_FILE')
+      assert.strictEqual(err.message, 'Unexpected file field')
       assert.strictEqual(err.field, 'notme')
       done()
     })
@@ -50,6 +51,7 @@ describe('Expected files', function () {
 
     util.submitForm(parser, form, function (err, req) {
       assert.strictEqual(err.code, 'LIMIT_UNEXPECTED_FILE')
+      assert.strictEqual(err.message, 'Too many files')
       assert.strictEqual(err.field, 'butme')
       done()
     })
